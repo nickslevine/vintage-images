@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vintage Images</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .slide {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        .slide img {
+            max-width: 90vw;
+            max-height: 90vh;
+            object-fit: contain;
+            opacity: 0;
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .controls button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 12px 24px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .controls button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="counter"><span id="current">1</span> / <span id="total">0</span></div>
+
+    <div class="slides"></div>
+
+    <div class="controls">
+        <button id="prev">← Previous</button>
+        <button id="next">Next →</button>
+    </div>
+
+    <script>
+        const images = [
+            'images/01c62208-5956-42bb-9e01-0b640c2e2970.jpg',
+            'images/0368c9bb-54ca-4ff4-a737-d83b94361166.jpg',
+            'images/0382dd33-27ac-4c77-8966-c26d6b0bf082.jpg',
+            'images/06acfcc1-3e98-4259-97f3-94aa0014bb3a.jpg',
+            'images/10e62a7c-fd3a-4975-9d46-debe48f11d62.jpg',
+            'images/1346756b-0f6d-428a-89f7-2deff720d807.jpg',
+            'images/15956c4f-06d0-4337-8e59-fcad14e354ee.jpg',
+            'images/17a8aa9b-3ad5-4d0b-aa39-e2dc20bec3e5.jpg',
+            'images/17f4bc29-7dc3-4ff2-a4d5-d3d28e8f7435.jpg',
+            'images/187d2a92-b0d9-4aed-bf84-b189fc2a159d.jpg',
+            'images/191a388c-a986-493c-b317-d835bcbcdab4.jpg',
+            'images/1c0bd0f0-aeb5-4b78-a98c-8f95a4a0f108.jpg',
+            'images/1d51e2af-8d40-4ac5-b079-03c09f2f482e.jpg',
+            'images/21ff4738-dd2d-425a-9f45-6c8cc324b2c5.jpg',
+            'images/22933fd6-0b58-4789-a5d8-2282ab769394.jpg',
+            'images/23384b57-85af-4c42-bac0-7865603a6439.jpg',
+            'images/2339047a-4488-49c9-b400-532a56a03ca0.jpg',
+            'images/23989625-b716-481c-8e18-f3798dc0f7a2.jpg',
+            'images/23c4e59b-2f4e-4e45-b952-39e2f8b3af23.jpg',
+            'images/26bc5654-f504-44d8-9d81-e09c4627d804.jpg',
+            'images/28747ae6-2d11-434a-80d5-818b7ef7631d.jpg',
+            'images/2b22e9d6-0b9a-4bac-98f4-ebfb1a0b4124.jpg',
+            'images/302e4e79-5982-475d-bef9-d897061dc7d1.jpg',
+            'images/35921d77-97ba-4bfa-9283-61fd33bf30cf.jpg',
+            'images/398ddc6b-aa7f-4cdc-a2d9-6df073da1551.jpg',
+            'images/40a1f40f-d896-4ccb-bf64-ea2d125784fb.jpg',
+            'images/410319b4-0b60-48ad-82b0-1e375a9166fb.jpg',
+            'images/44aaa6bb-ee72-48f0-ae94-ad871a392efd.jpg',
+            'images/48642564-5eee-4edb-9979-efa57a2e9cd0.jpg',
+            'images/4898068d-ae4f-4960-ba9b-13d414406948.jpg',
+            'images/48a447d8-e87c-426a-98b0-9d52ecb2e479.jpg',
+            'images/4a225f7d-6b91-48ed-9eb1-567b11120751.jpg',
+            'images/4bc353fb-d4be-41a0-90de-b968c93b5ba3.jpg',
+            'images/4e52ded8-1739-4e86-8f36-272cd755696e.jpg',
+            'images/51139c0e-135f-4f2b-ae07-d1249326ca0f.jpg',
+            'images/52a1a0af-6cad-4f6c-908f-e362eebf2e9c.jpg',
+            'images/52f46768-0c74-453f-b125-9a13d46c89df.jpg',
+            'images/539594e3-0e66-4d58-b262-38c264ceeed1.jpg',
+            'images/5736b735-82c6-4416-b82c-de2a0745e8aa.jpg',
+            'images/59e6a1a5-47ec-4c3b-831b-b1f1cd119722.jpg',
+            'images/5d0e78b8-a080-41ed-8d18-817de976c4be.jpg',
+            'images/5d229ced-d4cb-448d-b9ca-2245bd84acd7.jpg',
+            'images/5dca1300-2d70-446e-9ae0-a7d3dd15b253.jpg',
+            'images/63596657-914c-4e71-aed4-f0f954f3be29.jpg',
+            'images/63ab9a9a-942a-413d-b8f9-46734b3f0bf9.jpg',
+            'images/64dfcfc7-3477-4424-989f-bc922243ba59.jpg',
+            'images/65e7ac8a-13f1-4cdb-8c45-f6ac6e9763bf.jpg',
+            'images/67ada11d-73c4-444b-acad-b9297c5eeee9.jpg',
+            'images/68c819a7-ed96-4fc3-be15-b7a7d81705cc.jpg',
+            'images/6af25c49-12bf-4c73-9c38-f1027b42212f.jpg',
+            'images/72df9fe0-18b3-4425-b71b-c64febecf0d0.jpg',
+            'images/74d081b7-f80f-4ab5-89f9-29db8f7cfb64.jpg',
+            'images/7643a6dc-6b18-4a3b-b98b-67d60379b0af.jpg',
+            'images/796139f1-527d-44df-983b-770e34974816.jpg',
+            'images/797cc2c5-5d0b-4661-b784-753ec068725e.jpg',
+            'images/7a7aa322-21c3-4caa-82d7-3804f5c77899.jpg',
+            'images/7c2688d7-aabd-4b55-949e-d8d57cdf6137.jpg',
+            'images/7d9eccaa-e7d0-4915-919c-8dc9d7b336a8.jpg',
+            'images/7e30bd0b-c9ac-4f6b-aad1-de748105fc6d.jpg',
+            'images/7e48c6ed-4af8-49ca-b3c6-99dbaba90ad3.jpg',
+            'images/7f4d30a4-b718-4339-b18d-cbca9e41dc25.jpg',
+            'images/818efc1d-cfac-4779-ab1e-3aeca862a384.jpg',
+            'images/83a5d1c5-b91e-4750-a639-20fbd6ef347f.jpg',
+            'images/84e60666-ff00-494a-b775-b25ffe61df3a.jpg',
+            'images/853c95be-ca2c-4a3a-991a-b2bf21342680.jpg',
+            'images/86ada903-4851-447e-8358-53425681a6c8.jpg',
+            'images/88946320-b337-4431-958d-8b0a7364a9b6.jpg',
+            'images/8c8fd98f-f568-4b23-9b62-b0e4f443421e.jpg',
+            'images/8deb00bf-a743-43f1-bbef-8f6ce2ff8e8a.jpg',
+            'images/8fc1556b-54da-4659-9b03-be70cf6708d8.jpg',
+            'images/92633d35-676f-479d-b96c-de3e0e2577e4.jpg',
+            'images/9a4781fe-962a-4d2b-8c1f-24f335e9a559.jpg',
+            'images/9af788aa-f4e7-4abe-ab7a-1684ff030ce3.jpg',
+            'images/9d2ddedc-f71d-4734-ac07-810248b687a5.jpg',
+            'images/9d7732a0-83b6-43d7-8e74-ea1d5d482a8a.jpg',
+            'images/a2594aaf-1f80-487b-bd3b-432b0324c731.jpg',
+            'images/ac1ba05a-faf3-4859-82db-0b2bf30798b7.jpg',
+            'images/ac4099ef-244d-445a-b17d-dc455505fd48.jpg',
+            'images/ae8ff400-f947-4f5f-999f-66eee270db0b.jpg',
+            'images/b3fb35e1-1cad-4248-847e-359b0bb9bcaa.jpg',
+            'images/b4e81218-bd47-4dfe-ad77-ac64e125f128.jpg',
+            'images/b5c92cb2-7dec-4fa9-8805-a82ba87ef2c6.jpg',
+            'images/bc248a15-89f7-4881-b4d7-2ed6cf54d07d.jpg',
+            'images/bfc11280-2782-4734-b487-268b1ef86f46.jpg',
+            'images/c17d24f9-2346-4b86-a177-26a059aa4f23.jpg',
+            'images/c9653427-c310-416a-ac98-46cbe86f52b0.jpg',
+            'images/cf32e435-547a-4a9a-842a-6a0a2c5943e3.jpg',
+            'images/d11ff22a-e8fd-45c1-a1ef-1d58cb786d90.jpg',
+            'images/d300f92c-feeb-470e-81a6-abcfba00c242.jpg',
+            'images/d58b5f18-76a0-4c68-93b4-999e232172a1.jpg',
+            'images/d5aa2ac8-27a8-4c3b-8aac-08c9f76be501.jpg',
+            'images/d753d390-21ac-4534-952c-ee21ba0b2c2d.jpg',
+            'images/d8fc4729-5ea1-4d77-9fe9-f65f4f89c8ad.jpg',
+            'images/ddee8938-ceca-4530-bacb-b2c829468fff.jpg',
+            'images/e1f52803-887a-4930-a859-8331d913c380.jpg',
+            'images/e292f270-1222-47fc-b929-ee3fb367faa7.jpg',
+            'images/e34e38ab-35fa-41a2-bb6a-b7c293b047d8.jpg',
+            'images/e4b5cbc2-f588-4297-8168-be9d4993750a.jpg',
+            'images/ef8cb9b3-a3eb-474f-9478-36117a9686d2.jpg',
+            'images/f09c1dda-6a84-4ca1-9f5a-3d26d90f9ae6.jpg',
+            'images/f1f1a37e-f2cb-4355-8f1e-feb4d03c3efe.jpg',
+            'images/f8c38359-a66e-4fcc-be46-9f63eca2864e.jpg',
+            'images/fd7a7ccf-261b-40b3-9961-2435bf093fe4.jpg'
+        ];
+
+        let currentSlide = 0;
+        const slidesContainer = document.querySelector('.slides');
+        const preloadedImages = {};
+
+        // Preload images function
+        function preloadImage(src) {
+            if (!preloadedImages[src]) {
+                const img = new Image();
+                img.src = src;
+                preloadedImages[src] = img;
+            }
+        }
+
+        // Preload adjacent images
+        function preloadAdjacent(index) {
+            // Preload 3 images ahead and 1 behind
+            for (let i = -1; i <= 3; i++) {
+                const idx = (index + i + images.length) % images.length;
+                preloadImage(images[idx]);
+            }
+        }
+
+        // Create slides
+        images.forEach((src, index) => {
+            const slide = document.createElement('div');
+            slide.className = 'slide';
+            if (index === 0) slide.classList.add('active');
+
+            const img = document.createElement('img');
+            img.src = src;
+
+            slide.appendChild(img);
+            slidesContainer.appendChild(slide);
+        });
+
+        document.getElementById('total').textContent = images.length;
+
+        // Initial preload
+        preloadAdjacent(0);
+
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+            slides[currentSlide].classList.remove('active');
+
+            currentSlide = (n + images.length) % images.length;
+            slides[currentSlide].classList.add('active');
+
+            document.getElementById('current').textContent = currentSlide + 1;
+
+            // Preload adjacent images when navigating
+            preloadAdjacent(currentSlide);
+        }
+
+        document.getElementById('prev').addEventListener('click', () => {
+            showSlide(currentSlide - 1);
+        });
+
+        document.getElementById('next').addEventListener('click', () => {
+            showSlide(currentSlide + 1);
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') showSlide(currentSlide - 1);
+            if (e.key === 'ArrowRight') showSlide(currentSlide + 1);
+        });
+    </script>
+</body>
+</html>
